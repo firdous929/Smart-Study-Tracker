@@ -60,3 +60,12 @@ StudyTracker/
 ├── database.db            # SQLite3 database (auto-initialized)
 ├── requirements.txt       # Python dependencies
 └── README.md
+
+---
+
+## 🚀 Running Locally
+
+1. **Clone the repository**
+   ```bash
+   git clone [https://github.com/firdous929/Smart-Study-Tracker.git](https://github.com/firdous929/Smart-Study-Tracker.git)
+   cd Smart-Study-Tracker
