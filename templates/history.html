@@ -1,0 +1,190 @@
+{% extends "layout.html" %}
+
+{% block title %}Activity History{% endblock %}
+
+{% block main %}
+<div class="container-fluid p-4" style="max-width: 1100px; min-height: 100vh; color: #e2e8f0;">
+
+    <!-- Header Banner -->
+    <div class="p-4 mb-4 rounded-4 shadow-lg history-banner">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <small class="text-white-50 fw-bold text-uppercase" style="letter-spacing: 1px;">Your Journey</small>
+                <h1 class="fw-bold text-white mb-1" style="letter-spacing: -1px;">
+                    <i class="fa-solid fa-clock-rotate-left me-2" style="color: #f472b6;"></i>Activity History
+                </h1>
+                <p class="text-white-50 mb-0">Every completed task and study block, organized by date.</p>
+            </div>
+
+            <!-- Quick Summary Pills -->
+            <div class="d-flex flex-wrap gap-2">
+                <div class="px-3 py-2 rounded-3 text-center history-stat-pill">
+                    <small class="text-white-50 d-block text-uppercase" style="font-size: 0.65rem;">Total Done</small>
+                    <span class="fs-5 fw-bold text-white">{{ total_items }}</span>
+                </div>
+                <div class="px-3 py-2 rounded-3 text-center history-stat-pill">
+                    <small class="text-white-50 d-block text-uppercase" style="font-size: 0.65rem;">Tasks</small>
+                    <span class="fs-5 fw-bold" style="color: #34d399;">{{ tasks_count }}</span>
+                </div>
+                <div class="px-3 py-2 rounded-3 text-center history-stat-pill">
+                    <small class="text-white-50 d-block text-uppercase" style="font-size: 0.65rem;">Study Mins</small>
+                    <span class="fs-5 fw-bold" style="color: #c084fc;">{{ total_study_mins }}m</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Tabs, Search Bar & Clear All -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div class="d-flex gap-2 p-1 rounded-3" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);">
+            <button type="button" class="btn btn-sm px-3 fw-semibold hist-filter-btn hist-filter-active" data-filter="all" onclick="filterHistory('all', this)">
+                All ({{ total_items }})
+            </button>
+            <button type="button" class="btn btn-sm px-3 fw-semibold hist-filter-btn" data-filter="task" onclick="filterHistory('task', this)">
+                <i class="fa-solid fa-check-double me-1" style="color: #34d399;"></i> Tasks ({{ tasks_count }})
+            </button>
+            <button type="button" class="btn btn-sm px-3 fw-semibold hist-filter-btn" data-filter="plan" onclick="filterHistory('plan', this)">
+                <i class="fa-solid fa-calendar-check me-1" style="color: #c084fc;"></i> Study Blocks ({{ plans_count }})
+            </button>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <div class="position-relative" style="min-width: 240px;">
+                <i class="fa-solid fa-magnifying-glass position-absolute text-muted" style="left: 12px; top: 50%; transform: translateY(-50%); font-size: 0.85rem;"></i>
+                <input type="text" id="history-search" class="form-control form-control-sm ps-5 text-white" placeholder="Search history..." oninput="applyHistoryFilters()" style="background: rgba(17, 21, 34, 0.85); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; height: 36px;">
+            </div>
+
+            {% if total_items > 0 %}
+                <form action="/history/clear" method="POST" class="m-0" onsubmit="return confirm('Clear all completed history items?');">
+                    <button type="submit" class="btn btn-sm hist-clear-btn px-3" style="height: 36px; border-radius: 10px;">
+                        <i class="fa-solid fa-trash-can me-1"></i> Clear All
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Timeline List -->
+    {% if timeline_groups %}
+        <div id="history-timeline" class="d-flex flex-column gap-4">
+            {% for group in timeline_groups %}
+                <div class="history-date-group">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="badge rounded-pill px-3 py-2 fw-semibold" style="background: rgba(244, 114, 182, 0.14); color: #f472b6; border: 1px solid rgba(244, 114, 182, 0.25);">
+                            <i class="fa-regular fa-calendar me-1"></i> {{ group.label }}
+                        </span>
+                        <div class="flex-grow-1" style="height: 1px; background: rgba(255,255,255,0.06);"></div>
+                    </div>
+
+                    <div class="d-flex flex-column gap-2">
+                        {% for item in group['items'] %}
+                            <div class="p-3 px-4 rounded-4 d-flex flex-wrap align-items-center justify-content-between gap-3 history-item-card" data-type="{{ item.type }}" data-title="{{ item.title|lower }}">
+                                <div class="d-flex align-items-center gap-3">
+                                    {% if item.type == 'task' %}
+                                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px; background: rgba(16, 185, 129, 0.14); color: #34d399;">
+                                            <i class="fa-solid fa-check-double"></i>
+                                        </div>
+                                    {% else %}
+                                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px; background: rgba(168, 85, 247, 0.14); color: #c084fc;">
+                                            <i class="fa-solid fa-book-open"></i>
+                                        </div>
+                                    {% endif %}
+
+                                    <div>
+                                        <div class="fw-semibold text-white">{{ item.title }}</div>
+                                        <small class="text-muted" style="font-size: 0.8rem;">{{ item.meta }}</small>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if item.type == 'task' %}
+                                        <span class="badge rounded-pill px-3 py-1" style="background: rgba(16, 185, 129, 0.12); color: #34d399;">Task</span>
+                                    {% else %}
+                                        <span class="badge rounded-pill px-3 py-1" style="background: rgba(168, 85, 247, 0.12); color: #c084fc;">Planner</span>
+                                    {% endif %}
+                                    <span class="badge rounded-pill px-3 py-1" style="background: rgba(251, 191, 36, 0.14); color: #fbbf24;">+{{ item.xp }} XP</span>
+
+                                    <form action="/history/delete" method="POST" class="m-0">
+                                        <input type="hidden" name="item_type" value="{{ item.type }}">
+                                        <input type="hidden" name="item_id" value="{{ item.id }}">
+                                        <button type="submit" class="btn btn-sm hist-del-btn" title="Delete from history">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Empty Search Result Message -->
+        <div id="history-no-match" class="p-5 rounded-4 text-center d-none" style="background: #111522; border: 1px dashed rgba(255,255,255,0.08);">
+            <i class="fa-solid fa-filter-circle-xmark fa-2x mb-2 text-muted"></i>
+            <p class="text-muted mb-0">No matching activity found for this filter.</p>
+        </div>
+    {% else %}
+        <!-- Clean Empty State -->
+        <div class="p-5 rounded-4 text-center" style="background: #111522; border: 1px dashed rgba(255,255,255,0.08);">
+            <i class="fa-solid fa-clock-rotate-left fa-3x mb-3" style="color: #475569;"></i>
+            <h5 class="fw-bold text-white mb-2">No History Yet</h5>
+            <p class="text-muted mb-4 small">Complete your first task or study block and it will automatically show up here.</p>
+            <div class="d-flex justify-content-center gap-2">
+                <a href="/tasks" class="btn btn-sm px-4 py-2 text-white fw-semibold" style="background: linear-gradient(135deg, #10b981, #059669); border: none; border-radius: 10px;">Go to Tasks</a>
+                <a href="/planner" class="btn btn-sm px-4 py-2 text-white fw-semibold" style="background: linear-gradient(135deg, #4f46e5, #a855f7); border: none; border-radius: 10px;">Open Planner</a>
+            </div>
+        </div>
+    {% endif %}
+
+</div>
+
+<script>
+    let activeHistoryFilter = 'all';
+
+    function filterHistory(type, btnEl) {
+        activeHistoryFilter = type;
+        document.querySelectorAll('.hist-filter-btn').forEach(b => b.classList.remove('hist-filter-active'));
+        if (btnEl) btnEl.classList.add('hist-filter-active');
+        applyHistoryFilters();
+    }
+
+    function applyHistoryFilters() {
+        const query = (document.getElementById('history-search')?.value || '').trim().toLowerCase();
+        const groups = document.querySelectorAll('.history-date-group');
+        let anyVisible = false;
+
+        groups.forEach(group => {
+            const items = group.querySelectorAll('.history-item-card');
+            let groupHasVisible = false;
+
+            items.forEach(card => {
+                const cardType = card.getAttribute('data-type');
+                const cardTitle = card.getAttribute('data-title') || '';
+                const matchesType = (activeHistoryFilter === 'all' || cardType === activeHistoryFilter);
+                const matchesQuery = (!query || cardTitle.includes(query));
+
+                if (matchesType && matchesQuery) {
+                    card.classList.remove('d-none');
+                    groupHasVisible = true;
+                    anyVisible = true;
+                } else {
+                    card.classList.add('d-none');
+                }
+            });
+
+            if (groupHasVisible) {
+                group.classList.remove('d-none');
+            } else {
+                group.classList.add('d-none');
+            }
+        });
+
+        const noMatchEl = document.getElementById('history-no-match');
+        if (noMatchEl) {
+            if (anyVisible) noMatchEl.classList.add('d-none');
+            else noMatchEl.classList.remove('d-none');
+        }
+    }
+</script>
+{% endblock %}

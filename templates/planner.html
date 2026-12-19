@@ -1,0 +1,179 @@
+{% extends "layout.html" %}
+
+{% block title %}Study Planner{% endblock %}
+
+{% block main %}
+<div class="container-fluid p-4" style="max-width: 1200px; background-color: #0b0f19; min-height: 100vh; color: #e2e8f0;">
+    
+    <!-- Premium Purple Gradient Header -->
+    <div class="p-4 mb-4 rounded-4 shadow-lg position-relative overflow-hidden" style="background: linear-gradient(135deg, #4f46e5, #a855f7); border: 1px solid rgba(255,255,255,0.1);">
+        <div class="position-relative z-1 d-flex justify-content-between align-items-center">
+            <div>
+                <small class="text-white-50 fw-bold text-uppercase" style="letter-spacing: 1px;">Weekly schedule</small>
+                <h1 class="fw-bold text-white mb-1" style="letter-spacing: -1px;">Study Planner</h1>
+                <p class="text-white-50 mb-0">{{ total_planned_mins }} min planned this week</p>
+            </div>
+            <!-- Week Navigation Arrows -->
+            <div class="d-flex gap-2 align-items-center">
+                <a href="/planner?offset={{ week_offset - 1 }}" class="btn btn-sm btn-outline-light rounded-circle d-flex align-items-center justify-content-center" style="width: 35px; height: 35px; border-color: rgba(255,255,255,0.5);"><i class="fa-solid fa-chevron-left"></i></a>
+                <a href="/planner?offset=0" class="btn btn-sm btn-light fw-bold px-3 rounded-pill" style="color: #4f46e5;">Today</a>
+                <a href="/planner?offset={{ week_offset + 1 }}" class="btn btn-sm btn-outline-light rounded-circle d-flex align-items-center justify-content-center" style="width: 35px; height: 35px; border-color: rgba(255,255,255,0.5);"><i class="fa-solid fa-chevron-right"></i></a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Date Range -->
+    <p class="text-muted fw-bold mb-4 ms-2" style="font-size: 0.9rem;">{{ week_range }}</p>
+
+    <!-- Weekly Schedule List -->
+    <div class="d-flex flex-column gap-3 mb-5">
+        {% for day in week_days %}
+        <div class="modern-card" style="background: #111522; border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; overflow: hidden;">
+            
+            <!-- Day Header -->
+            <div class="p-3 d-flex justify-content-between align-items-center" style="background: rgba(255,255,255,0.02); border-bottom: 1px solid rgba(255,255,255,0.03);">
+                <div class="d-flex gap-3 align-items-center">
+                    <span class="fw-bold {% if day.day_name == 'Sat' or day.day_name == 'Sun' %}text-warning{% else %}text-white{% endif %}">{{ day.day_name }}</span>
+                    <span class="text-muted small">{{ day.date_display }}</span>
+                    {% if day.date_db == current_date_db %}
+                        <span class="badge rounded-pill px-2 py-1" style="background: rgba(168, 85, 247, 0.2); color: #c084fc; font-size: 0.7rem;">Today</span>
+                    {% endif %}
+                </div>
+                <button class="btn btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; background: rgba(255,255,255,0.05); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.3);" onclick="openAddModal('{{ day.date_db }}', '{{ day.day_name }}', '{{ day.date_display }}')" title="Add Study Block">
+                    <i class="fa-solid fa-plus"></i>
+                </button>
+            </div>
+
+            <!-- Day Content / Blocks -->
+            <div class="p-3 d-flex flex-column gap-2">
+                {% if day.plans %}
+                    {% for plan in day.plans %}
+                        <div class="p-3 rounded-3 d-flex justify-content-between align-items-center plan-block" style="background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255,255,255,0.05);">
+                            
+                            <div class="d-flex align-items-center gap-3">
+                                <!-- Complete (Tick) Circle Button -->
+                                {% if plan.status == 'completed' %}
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 24px; height: 24px; background: #a855f7; color: white;">
+                                        <i class="fa-solid fa-check" style="font-size: 0.7rem;"></i>
+                                    </div>
+                                {% else %}
+                                    <div class="rounded-circle" style="width: 24px; height: 24px; border: 2px solid rgba(255,255,255,0.4); cursor: pointer;" onclick="completePlan('{{ plan.id }}')" title="Mark as Done"></div>
+                                {% endif %}
+                                
+                                <!-- Plan Details -->
+                                <div class="d-flex flex-column">
+                                    <span class="fw-medium {% if plan.status == 'completed' %}text-muted text-decoration-line-through{% else %}text-white{% endif %}" style="font-size: 1.05rem;">{{ plan.plan_text }}</span>
+                                    <small class="text-muted" style="font-size: 0.8rem;">Study Block • {{ plan.duration }}m</small>
+                                </div>
+                            </div>
+                            
+                            <!-- Right Side (Duration Badge & Delete Icon) -->
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="badge bg-dark text-muted border border-secondary">{{ plan.duration }} min</span>
+                                <i class="fa-regular fa-trash-can text-danger opacity-50 hover-opacity-100" style="cursor: pointer; font-size: 1.1rem;" onclick="deletePlan('{{ plan.id }}')" title="Delete Plan"></i>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-3 text-muted" style="font-size: 0.85rem; opacity: 0.6; cursor: pointer;" onclick="openAddModal('{{ day.date_db }}', '{{ day.day_name }}', '{{ day.date_display }}')">
+                        No study blocks — click + to add one
+                    </div>
+                {% endif %}
+            </div>
+            
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Forms for Backend Actions (Complete & Delete) -->
+<form id="action-form" action="/planner?offset={{ week_offset }}" method="POST" class="d-none">
+    <input type="hidden" name="action" id="hidden_action">
+    <input type="hidden" name="plan_id" id="hidden_plan_id">
+</form>
+
+<!-- Custom Modal for Adding Study Block -->
+<div class="modal fade" id="addBlockModal" tabindex="-1" aria-labelledby="addBlockModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 450px;">
+        <div class="modal-content border-0 shadow-lg" style="background-color: #1a1625; border-radius: 20px;">
+            <div class="modal-header border-0 pb-0 d-flex justify-content-between align-items-center px-4 pt-4">
+                <h5 class="modal-title fw-bold text-white fs-5" id="addBlockModalLabel">Add Study Block — <span id="modal-date-display" style="color: #a855f7;"></span></h5>
+                <button type="button" class="btn-close btn-close-white opacity-50" data-bs-dismiss="modal" aria-label="Close" style="font-size: 0.8rem;"></button>
+            </div>
+            <div class="modal-body px-4 pt-4 pb-4">
+                <form id="modal-add-form" action="/planner?offset={{ week_offset }}" method="POST">
+                    <input type="hidden" name="action" value="add">
+                    <input type="hidden" name="plan_date" id="modal_plan_date">
+                    
+                    <div class="mb-4">
+                        <input type="text" name="plan_text" id="modal_plan_text" class="form-control text-white" placeholder="What will you study?" required style="background-color: #262133; border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; padding: 12px 16px; box-shadow: none;">
+                    </div>
+                    
+                    <div class="mb-4 d-flex align-items-center" style="background-color: #262133; border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; padding: 6px 16px;">
+                        <i class="fa-regular fa-clock me-3" style="color: #a855f7;"></i>
+                        <input type="number" name="duration" id="modal_plan_duration" class="form-control text-white border-0 bg-transparent p-0" placeholder="Duration (min)" value="30" required min="1" style="box-shadow: none;">
+                    </div>
+                    
+                    <div class="d-flex justify-content-end gap-3 mt-2">
+                        <button type="button" class="btn text-white" data-bs-dismiss="modal" style="background-color: rgba(255,255,255,0.1); border-radius: 10px; padding: 8px 24px;">Cancel</button>
+                        <button type="submit" class="btn text-white fw-medium" style="background-color: #4f46e5; border-radius: 10px; padding: 8px 24px;">Add Block</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .hover-opacity-100:hover { opacity: 1 !important; transition: opacity 0.2s; }
+    
+    /* Custom Scrollbar for Number Input in Modal to match design */
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { 
+        opacity: 1;
+        cursor: pointer;
+    }
+    
+    #modal_plan_text::placeholder, #modal_plan_duration::placeholder {
+        color: rgba(255,255,255,0.4);
+    }
+    #modal_plan_text:focus, #modal_plan_duration:focus {
+        border-color: #a855f7 !important;
+        box-shadow: none;
+    }
+</style>
+
+<script>
+    const actionForm = document.getElementById('action-form');
+
+    function openAddModal(date_db, day_name, date_display) {
+        // 1. Text aur Values set karna
+        document.getElementById('modal-date-display').innerText = `${day_name}, ${date_display}`;
+        document.getElementById('modal_plan_date').value = date_db;
+        document.getElementById('modal_plan_text').value = '';
+        document.getElementById('modal_plan_duration').value = '30';
+        
+        // 2. Modal ko safely load karna (click hone par)
+        const modalElement = document.getElementById('addBlockModal');
+        const addModal = bootstrap.Modal.getOrCreateInstance(modalElement);
+        addModal.show();
+        
+        // 3. Popup khulte hi input field par cursor (focus) lana
+        modalElement.addEventListener('shown.bs.modal', function () {
+            document.getElementById('modal_plan_text').focus();
+        }, { once: true });
+    }
+
+    function completePlan(plan_id) {
+        document.getElementById('hidden_action').value = 'complete';
+        document.getElementById('hidden_plan_id').value = plan_id;
+        actionForm.submit();
+    }
+
+    function deletePlan(plan_id) {
+        document.getElementById('hidden_action').value = 'delete';
+        document.getElementById('hidden_plan_id').value = plan_id;
+        actionForm.submit();
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,652 @@
+{% extends "layout.html" %}
+
+{% block title %}Dashboard Analytics{% endblock %}
+
+{% block main %}
+{% set avatar_icons = {
+    'rocket': 'fa-rocket',
+    'brain':  'fa-brain',
+    'code':   'fa-code',
+    'fire':   'fa-fire',
+    'star':   'fa-star',
+    'hat':    'fa-graduation-cap'
+} %}
+
+<div class="container-fluid p-4 p-md-5">
+    
+    <!-- UNIFIED HERO CARD: Greeting + Daily Streak + Level & XP Progress -->
+    <div class="hero-command-card p-4 p-md-4 mb-5 shadow-lg position-relative overflow-hidden">
+        <!-- Decorative Ambient Orbs Inside Hero Card -->
+        <div class="hero-orb-1"></div>
+        <div class="hero-orb-2"></div>
+
+        <!-- Top Row: Live Greeting (Left) + Streak & 7-Day Strip (Right) -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-4 position-relative z-1">
+            <div>
+                <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-2" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12);">
+                    <i class="fa-regular fa-calendar" style="color: #c084fc; font-size: 0.78rem;"></i>
+                    <span id="live-date-time" class="text-white-50 fw-medium" style="font-size: 0.78rem;">Loading date...</span>
+                </div>
+                <h2 class="fw-bold text-white mb-1" style="letter-spacing: -0.5px;">
+                    <span id="live-greeting">Welcome back</span>, <span class="hero-name-gradient">{{ user|capitalize }}</span>! <span id="greeting-emoji">👋</span>
+                </h2>
+                <p class="mb-0 small" style="color: rgba(226, 232, 240, 0.75);">
+                    Keep your momentum alive — complete blocks & tasks to level up.
+                </p>
+            </div>
+
+            <!-- Streak & 7-Day Activity Pill Box -->
+            <div class="hero-streak-box px-4 py-3 d-flex flex-wrap align-items-center gap-4">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="streak-flame-box {% if streak > 0 %}streak-flame-active{% endif %}">
+                        <i class="fa-solid fa-fire"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold text-white lh-1 fs-5">
+                            {{ streak }} <span class="fs-6 fw-normal text-white-50">{{ 'Day' if streak == 1 else 'Days' }}</span>
+                        </div>
+                        <small style="font-size: 0.72rem; color: #cbd5e1;">
+                            {% if streak > 0 %}Current Streak{% else %}Start Today!{% endif %}
+                        </small>
+                    </div>
+                </div>
+
+                <div class="vr bg-white opacity-15 d-none d-sm-block" style="height: 36px;"></div>
+
+                <!-- 7-Day Dots Strip -->
+                <div class="d-flex align-items-center gap-2">
+                    {% for item in week_activity %}
+                        <div class="text-center day-pill" title="{{ item.day }} {{ item.date_num }}">
+                            <div class="day-label {% if item.is_today %}text-white fw-bold{% else %}text-white-50{% endif %}">
+                                {{ item.day[0] }}
+                            </div>
+                            <div class="day-dot {% if item.active %}day-dot-active{% elif item.is_today %}day-dot-today{% endif %}">
+                                {% if item.active %}
+                                    <i class="fa-solid fa-check"></i>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Subtle Divider -->
+        <hr class="my-4 position-relative z-1" style="border-color: rgba(255, 255, 255, 0.12);">
+
+        <!-- Bottom Row: Level & XP Progress Bar -->
+        <div class="position-relative z-1">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(251, 191, 36, 0.16); border: 1.5px solid rgba(251, 191, 36, 0.45); box-shadow: 0 0 16px rgba(251, 191, 36, 0.25);">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="#facc15" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M10 1C10 1 10.5 6.5 12.5 8.5C14.5 10.5 20 11 20 11C20 11 14.5 11.5 12.5 13.5C10.5 15.5 10 21 10 21C10 21 9.5 15.5 7.5 13.5C5.5 11.5 0 11 0 11C0 11 5.5 10.5 7.5 8.5C9.5 6.5 10 1 10 1Z"/>
+                            <path d="M19 2C19 2 19.2 4.2 20 5C20.8 5.8 23 6 23 6C23 6 20.8 6.2 20 7C19.2 7.8 19 10 19 10C19 10 18.8 7.8 18 7C17.2 6.2 15 6 15 6C15 6 17.2 5.8 18 5C18.8 4.2 19 2 19 2Z"/>
+                            <path d="M5 15C5 15 5.1 16.1 5.5 16.5C5.9 16.9 7 17 7 17C7 17 5.9 17.1 5.5 17.5C5.1 17.9 5 19 5 19C5 19 4.9 17.9 4.5 17.5C4.1 17.1 3 17 3 17C3 17 4.1 16.9 4.5 16.5C4.9 16.1 5 15 5 15Z"/>
+                        </svg>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <h4 class="mb-0 fw-bold text-white">Level {{ level }}</h4>
+                        <span class="badge rounded-pill px-3 py-1" style="background: rgba(251, 191, 36, 0.18); color: #fde047; border: 1px solid rgba(251, 191, 36, 0.35); font-size: 0.78rem;">
+                            <i class="fa-solid fa-crown me-1"></i>Scholar
+                        </span>
+                    </div>
+                </div>
+
+                <div class="text-end" style="color: #fde68a; font-size: 0.9rem; font-weight: 600;">
+                    <span>{{ xp_progress }} / 100 XP</span>
+                    <span class="mx-2 opacity-50">•</span>
+                    <span style="color: #e9d5ff;">{{ 100 - xp_progress }} XP to Lv {{ level + 1 }}</span>
+                </div>
+            </div>
+
+            <!-- Glowing Progress Bar -->
+            <div class="progress" style="height: 8px; background-color: rgba(0, 0, 0, 0.32); border-radius: 10px; border: 1px solid rgba(255,255,255,0.08);">
+                <div class="progress-bar dynamic-bar" role="progressbar" data-width="{{ xp_progress }}" style="width: 0%; background: linear-gradient(90deg, #f59e0b, #fbbf24, #fde047); box-shadow: 0 0 12px rgba(251, 191, 36, 0.75); border-radius: 10px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4 Stats Cards Row -->
+    <div class="row g-4 mb-5 stats-row">
+        <!-- Card 1 -->
+        <div class="col-md-3">
+            <div class="auth-card p-4 h-100 d-flex justify-content-between align-items-center shadow-sm">
+                <div>
+                    <h6 class="text-muted mb-2 text-uppercase fw-bold" style="font-size: 0.8rem;">Total Tasks</h6>
+                    <h2 class="mb-0 fw-bold">{{ total_tasks }}</h2>
+                </div>
+                <div class="p-3 bg-primary bg-opacity-10 rounded-circle text-primary">
+                    <i class="fa-solid fa-list-ul fa-2x"></i>
+                </div>
+            </div>
+        </div>
+        <!-- Card 2 -->
+        <div class="col-md-3">
+            <div class="auth-card p-4 h-100 d-flex justify-content-between align-items-center shadow-sm">
+                <div>
+                    <h6 class="text-muted mb-2 text-uppercase fw-bold" style="font-size: 0.8rem;">Completed</h6>
+                    <h2 class="mb-0 fw-bold text-success">{{ completed_tasks }}</h2>
+                </div>
+                <div class="p-3 bg-success bg-opacity-10 rounded-circle text-success">
+                    <i class="fa-solid fa-check-double fa-2x"></i>
+                </div>
+            </div>
+        </div>
+        <!-- Card 3 -->
+        <div class="col-md-3">
+            <div class="auth-card p-4 h-100 d-flex justify-content-between align-items-center shadow-sm">
+                <div>
+                    <h6 class="text-muted mb-2 text-uppercase fw-bold" style="font-size: 0.8rem;">Pending</h6>
+                    <h2 class="mb-0 fw-bold text-warning">{{ pending_tasks }}</h2>
+                </div>
+                <div class="p-3 bg-warning bg-opacity-10 rounded-circle text-warning">
+                    <i class="fa-solid fa-clock-rotate-left fa-2x"></i>
+                </div>
+            </div>
+        </div>
+        <!-- Card 4 (Weekly Goal Tracker) -->
+        <div class="col-md-3">
+            <div class="auth-card p-4 h-100 shadow-sm d-flex flex-column justify-content-center" style="border: 1px solid rgba(14, 165, 233, 0.2); background: rgba(14, 165, 233, 0.02);">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="text-muted text-uppercase fw-bold m-0" style="font-size: 0.8rem; color: #38bdf8 !important;">
+                        <i class="fa-solid fa-bullseye me-1"></i> Weekly Goal
+                    </h6>
+                    
+                    <!-- View Mode -->
+                    <div id="goal-view-mode" class="d-flex align-items-center">
+                        <span class="fw-bold fs-5" style="color: #38bdf8;">{{ weekly_completed }} / {{ weekly_goal }}</span>
+                        <i class="fa-solid fa-pen ms-2 text-muted" style="cursor: pointer; font-size: 0.9rem;" onclick="enableGoalEdit()" title="Change Goal"></i>
+                    </div>
+
+                    <!-- Edit Mode (Hidden by default) -->
+                    <div id="goal-edit-mode" class="d-flex align-items-center d-none gap-2">
+                        <input type="number" id="inline_goal_input" class="form-control bg-dark text-white border-info p-0 text-center" style="width: 45px; height: 30px;" value="{{ weekly_goal }}" min="1">
+                        <button type="button" class="btn btn-sm btn-outline-info rounded-circle d-flex align-items-center justify-content-center" style="width: 26px; height: 26px; padding: 0;" onclick="saveGoal()"><i class="fa-solid fa-check"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle d-flex align-items-center justify-content-center" style="width: 26px; height: 26px; padding: 0;" onclick="cancelGoalEdit()"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+                
+                <div class="progress position-relative" style="height: 10px; background-color: rgba(255,255,255,0.05); border-radius: 10px;">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated dynamic-bar" role="progressbar" data-width="{{ weekly_progress }}" style="width: 0%; background-color: #0ea5e9; border-radius: 10px;"></div>
+                </div>
+                
+                {% if weekly_progress >= 100 %}
+                    <small class="text-success fw-bold mt-2 d-block"><i class="fa-solid fa-check-circle me-1"></i> Goal Achieved! 🎉</small>
+                {% else %}
+                    <small class="text-muted mt-2 d-block">{{ weekly_goal - weekly_completed }} more to hit target</small>
+                {% endif %}
+                
+                <!-- Hidden Form for Goal Update -->
+                <form id="goal-form" action="/update_goal" method="POST" class="d-none">
+                    <input type="number" name="new_goal" id="new_goal_hidden">
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Row: Weekly Study + Interactive Leaderboard + Quick Actions -->
+    <div class="row g-4">
+    
+        <!-- Left Card: Weekly Study Activity -->
+        <div class="col-lg-4">
+            <div class="auth-card p-4 h-100 shadow-sm d-flex flex-column justify-content-between" style="border: 1px solid rgba(168, 85, 247, 0.2);">
+                <div>
+                    <!-- Header + Total Study Time Badge -->
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <h5 class="fw-bold text-white m-0">
+                            <i class="fa-solid fa-chart-column me-2" style="color: #a855f7;"></i>Weekly Study
+                        </h5>
+                        <span class="badge rounded-pill px-3 py-1 fw-semibold" style="background: rgba(168, 85, 247, 0.16); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.3);">
+                            {{ weekly_study_formatted }} • {{ weekly_studied_days_count }}/7d
+                        </span>
+                    </div>
+                    <small class="text-muted d-block mb-3">Mon–Sun completed study minutes</small>
+
+                    <!-- Bar Chart -->
+                    <div style="height: 195px; position: relative;">
+                        <canvas id="weeklyStudyChart" data-weekly='{{ weekly_study_days | tojson }}'></canvas>
+                    </div>
+                </div>
+
+                <!-- Active vs Missed Days Strip -->
+                <div class="mt-3 pt-3 d-flex justify-content-between align-items-center gap-1" style="border-top: 1px solid rgba(255,255,255,0.06);">
+                    {% for item in weekly_study_days %}
+                        <div class="text-center flex-grow-1" title="{{ item.day }} ({{ item.date_label }}): {{ item.mins }} min">
+                            {% if item.mins > 0 %}
+                                <div class="mx-auto rounded-2 d-flex align-items-center justify-content-center" style="width: 26px; height: 22px; background: rgba(16, 185, 129, 0.16); color: #34d399; font-size: 0.68rem;">
+                                    <i class="fa-solid fa-check"></i>
+                                </div>
+                            {% elif item.is_missed %}
+                                <div class="mx-auto rounded-2 d-flex align-items-center justify-content-center" style="width: 26px; height: 22px; background: rgba(239, 68, 68, 0.14); color: #f87171; font-size: 0.68rem;">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </div>
+                            {% elif item.is_today %}
+                                <div class="mx-auto rounded-2 d-flex align-items-center justify-content-center" style="width: 26px; height: 22px; border: 1px dashed #fbbf24; color: #fbbf24; font-size: 0.65rem;">
+                                    <i class="fa-solid fa-hourglass-half"></i>
+                                </div>
+                            {% else %}
+                                <div class="mx-auto rounded-2 d-flex align-items-center justify-content-center" style="width: 26px; height: 22px; background: rgba(255,255,255,0.04); color: #475569; font-size: 0.65rem;">
+                                    •
+                                </div>
+                            {% endif %}
+                            <small class="d-block mt-1 {% if item.is_today %}text-white fw-bold{% else %}text-muted{% endif %}" style="font-size: 0.65rem;">
+                                {{ item.day }}
+                            </small>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Middle Card: Interactive Mini Leaderboard -->
+        <div class="col-lg-4">
+            <div class="auth-card p-4 h-100 shadow-sm d-flex flex-column justify-content-between" style="border: 1px solid rgba(251, 191, 36, 0.18);">
+                <div>
+                    <!-- Header + View All -->
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold text-white m-0 d-flex align-items-center gap-2">
+                            <i class="fa-solid fa-trophy" style="color: #fbbf24;"></i> Top Scholars
+                        </h5>
+                        <a href="/leaderboard" class="text-decoration-none small fw-semibold" style="color: #a855f7;">
+                            View All <i class="fa-solid fa-arrow-right ms-1" style="font-size: 0.75rem;"></i>
+                        </a>
+                    </div>
+
+                    <!-- Interactive Toggle Tabs -->
+                    <div class="d-flex gap-2 p-1 rounded-3 mb-3" style="background: rgba(255,255,255,0.04);">
+                        <button type="button" id="tab-xp" class="btn btn-sm flex-grow-1 fw-semibold lb-tab lb-tab-active" onclick="switchLeaderboardTab('xp')">
+                            <i class="fa-solid fa-bolt me-1"></i> By XP
+                        </button>
+                        <button type="button" id="tab-tasks" class="btn btn-sm flex-grow-1 fw-semibold lb-tab" onclick="switchLeaderboardTab('tasks')">
+                            <i class="fa-solid fa-check-double me-1"></i> By Tasks
+                        </button>
+                    </div>
+
+                    <!-- List 1: By XP -->
+                    <div id="lb-list-xp" class="d-flex flex-column gap-2">
+                        {% for item in top_by_xp %}
+                            {% set av_key = item.avatar if item.avatar in avatar_icons else 'rocket' %}
+                            <a href="/leaderboard" class="text-decoration-none lb-mini-row p-2 rounded-3 {% if item.is_you %}lb-mini-you{% endif %}">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="fw-bold small rank-color-{{ item.rank }}" style="width: 22px;">#{{ item.rank }}</span>
+                                        <div class="rounded-circle d-flex align-items-center justify-content-center avatar-bg-{{ av_key }}" style="width: 28px; height: 28px; color: white; font-size: 0.75rem;">
+                                            <i class="fa-solid {{ avatar_icons[av_key] }}"></i>
+                                        </div>
+                                        <span class="text-white fw-medium small">
+                                            {{ item.username }}
+                                            {% if item.is_you %}
+                                                <span class="badge ms-1" style="background: rgba(168, 85, 247, 0.25); color: #c084fc; font-size: 0.6rem;">You</span>
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                    <span class="fw-bold small" style="color: #fbbf24;">{{ item.xp }} XP</span>
+                                </div>
+                                <div class="progress" style="height: 4px; background: rgba(255,255,255,0.06); border-radius: 6px;">
+                                    <div class="progress-bar dynamic-bar" data-width="{{ item.bar_pct }}" style="width: 0%; background: linear-gradient(90deg, #f59e0b, #fbbf24);"></div>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    </div>
+
+                    <!-- List 2: By Tasks (Hidden by default) -->
+                    <div id="lb-list-tasks" class="d-flex flex-column gap-2 d-none">
+                        {% for item in top_by_tasks %}
+                            {% set av_key = item.avatar if item.avatar in avatar_icons else 'rocket' %}
+                            <a href="/leaderboard" class="text-decoration-none lb-mini-row p-2 rounded-3 {% if item.is_you %}lb-mini-you{% endif %}">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="fw-bold small rank-color-{{ item.rank }}" style="width: 22px;">#{{ item.rank }}</span>
+                                        <div class="rounded-circle d-flex align-items-center justify-content-center avatar-bg-{{ av_key }}" style="width: 28px; height: 28px; color: white; font-size: 0.75rem;">
+                                            <i class="fa-solid {{ avatar_icons[av_key] }}"></i>
+                                        </div>
+                                        <span class="text-white fw-medium small">
+                                            {{ item.username }}
+                                            {% if item.is_you %}
+                                                <span class="badge ms-1" style="background: rgba(168, 85, 247, 0.25); color: #c084fc; font-size: 0.6rem;">You</span>
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                    <span class="fw-bold small" style="color: #34d399;">{{ item.completed_tasks }} tasks</span>
+                                </div>
+                                <div class="progress" style="height: 4px; background: rgba(255,255,255,0.06); border-radius: 6px;">
+                                    <div class="progress-bar dynamic-bar" data-width="{{ item.bar_pct }}" style="width: 0%; background: linear-gradient(90deg, #10b981, #34d399);"></div>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Footer: Your Rank Status -->
+                <div class="mt-3 pt-2 d-flex justify-content-between align-items-center" style="border-top: 1px solid rgba(255,255,255,0.06);">
+                    <small class="text-muted">Your Rank: <strong class="text-white">#{{ user_rank }}</strong> / {{ total_users }}</small>
+                    {% if user_rank == 1 %}
+                        <small class="fw-semibold" style="color: #fbbf24;"><i class="fa-solid fa-crown me-1"></i>You're leading!</small>
+                    {% else %}
+                        <small class="text-muted"><strong style="color: #c084fc;">{{ xp_to_next_rank }} XP</strong> to #{{ user_rank - 1 }}</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Card: Quick Actions Panel -->
+        <div class="col-lg-4">
+            <div class="auth-card p-4 h-100 shadow-sm">
+                <h5 class="fw-bold mb-4"><i class="fa-solid fa-bolt me-2 text-warning"></i>Quick Actions</h5>
+                <div class="d-grid gap-3">
+                    <a href="/timer" class="btn btn-outline-warning text-white p-3 text-start hover-glow">
+                        <i class="fa-solid fa-play me-3 fa-lg"></i> Start Focus Session
+                    </a>
+                    <a href="/logs" class="btn btn-outline-success text-white p-3 text-start hover-glow">
+                        <i class="fa-solid fa-terminal me-3 fa-lg"></i> Open Study Logs
+                    </a>
+                </div>
+                <hr class="my-4 border-secondary">
+                <div class="p-3 rounded-3" style="background: rgba(251, 191, 36, 0.06); border: 1px solid rgba(251, 191, 36, 0.16); border-left: 3px solid #fbbf24;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-bold text-uppercase" style="color: #fbbf24; letter-spacing: 0.5px; font-size: 0.75rem;">
+                            <i class="fa-solid fa-lightbulb me-1"></i> Study Tip
+                        </span>
+                        <button type="button" class="btn btn-sm p-0 border-0 bg-transparent" onclick="nextStudyTip()" title="Next Tip" style="color: #94a3b8;">
+                            <i class="fa-solid fa-rotate" id="tip-refresh-icon" style="font-size: 0.8rem; transition: transform 0.3s;"></i>
+                        </button>
+                    </div>
+                    <p class="m-0 small" id="dynamic-study-tip" style="color: #e2e8f0; line-height: 1.5;"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Today's Focus (Live Planner Widget) -->
+    <div class="row g-4 mt-1">
+        <div class="col-12">
+            <div class="auth-card p-4 shadow-sm" style="border: 1px solid rgba(168, 85, 247, 0.2);">
+                <!-- Header -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; background: rgba(168, 85, 247, 0.14); color: #c084fc;">
+                            <i class="fa-solid fa-calendar-day fs-5"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold text-white mb-0">
+                                Today's Focus
+                                <span class="badge rounded-pill ms-2 fw-normal" style="background: rgba(255,255,255,0.06); color: #94a3b8; font-size: 0.78rem;">{{ today_display }}</span>
+                            </h5>
+                            <small class="text-muted">
+                                {% if today_total > 0 %}
+                                    {{ today_completed }} of {{ today_total }} blocks done • {{ today_minutes }} min planned
+                                {% else %}
+                                    No study blocks scheduled for today yet
+                                {% endif %}
+                            </small>
+                        </div>
+                    </div>
+
+                    <a href="/planner" class="btn btn-sm fw-semibold px-3 py-2" style="background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 10px;">
+                        Open Planner <i class="fa-solid fa-arrow-right ms-1" style="font-size: 0.75rem;"></i>
+                    </a>
+                </div>
+
+                <!-- Slim Progress Bar (Only if blocks exist) -->
+                {% if today_total > 0 %}
+                    <div class="progress mb-4" style="height: 6px; background: rgba(255,255,255,0.05); border-radius: 10px;">
+                        <div class="progress-bar dynamic-bar" data-width="{{ today_progress }}" style="width: 0%; background: linear-gradient(90deg, #4f46e5, #a855f7); border-radius: 10px;"></div>
+                    </div>
+
+                    <!-- Study Blocks Grid -->
+                    <div class="row g-3">
+                        {% for plan in todays_plans %}
+                            {% set is_done = (plan.status == 'completed') %}
+                            {% set label = plan.plan_text or plan.task or plan.subject or plan.title or 'Study Block' %}
+                            <div class="col-md-6 col-lg-4">
+                                <div class="p-3 rounded-3 d-flex align-items-center justify-content-between gap-3 focus-block-item {% if is_done %}focus-block-done{% endif %}">
+                                    <div class="d-flex align-items-center gap-3 overflow-hidden">
+                                        {% if is_done %}
+                                            <span class="focus-check-done d-flex align-items-center justify-content-center flex-shrink-0">
+                                                <i class="fa-solid fa-check"></i>
+                                            </span>
+                                        {% else %}
+                                            <form action="/dashboard/complete_plan/{{ plan.id }}" method="POST" class="m-0 flex-shrink-0">
+                                                <button type="submit" class="focus-check-btn d-flex align-items-center justify-content-center" title="Mark Completed (+15 XP)">
+                                                    <i class="fa-solid fa-check"></i>
+                                                </button>
+                                            </form>
+                                        {% endif %}
+
+                                        <div class="overflow-hidden">
+                                            <div class="fw-medium text-truncate {% if is_done %}text-muted text-decoration-line-through{% else %}text-white{% endif %}">
+                                                {{ label }}
+                                            </div>
+                                            <small class="text-muted" style="font-size: 0.78rem;">
+                                                <i class="fa-regular fa-clock me-1"></i>{{ plan.duration or 30 }} min
+                                            </small>
+                                        </div>
+                                    </div>
+
+                                    {% if is_done %}
+                                        <span class="badge rounded-pill flex-shrink-0" style="background: rgba(16, 185, 129, 0.15); color: #34d399; font-size: 0.7rem;">Done</span>
+                                    {% else %}
+                                        <a href="/timer" class="btn btn-sm focus-play-btn flex-shrink-0" title="Start in Focus Timer">
+                                            <i class="fa-solid fa-play"></i>
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <!-- Clean Empty State -->
+                    <div class="p-4 rounded-3 text-center" style="background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.08);">
+                        <p class="text-muted mb-3 small">Plan your study blocks for today so you can track and tick them off right here.</p>
+                        <a href="/planner" class="btn btn-sm text-white fw-semibold px-4 py-2" style="background: linear-gradient(135deg, #4f46e5, #a855f7); border: none; border-radius: 10px;">
+                            <i class="fa-solid fa-plus me-1"></i> Schedule Today's Blocks
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</div> <!-- End container-fluid -->
+
+<!-- Chart.js & Interactive Dashboard Logic -->
+<script>
+    function updateLiveGreeting() {
+        const now = new Date();
+        const hour = now.getHours();
+        let greeting = "Welcome back";
+        let emoji = "👋";
+
+        if (hour >= 5 && hour < 12) {
+            greeting = "Good Morning";
+            emoji = "☀️";
+        } else if (hour >= 12 && hour < 17) {
+            greeting = "Good Afternoon";
+            emoji = "🌤️";
+        } else if (hour >= 17 && hour < 22) {
+            greeting = "Good Evening";
+            emoji = "🌆";
+        } else {
+            greeting = "Late Night Grind";
+            emoji = "🌙";
+        }
+
+        const greetEl = document.getElementById("live-greeting");
+        const emojiEl = document.getElementById("greeting-emoji");
+        const dateEl = document.getElementById("live-date-time");
+
+        if (greetEl) greetEl.textContent = greeting;
+        if (emojiEl) emojiEl.textContent = emoji;
+
+        if (dateEl) {
+            const datePart = now.toLocaleDateString("en-US", {
+                weekday: "long",
+                month: "short",
+                day: "numeric"
+            });
+            const timePart = now.toLocaleTimeString("en-US", {
+                hour: "numeric",
+                minute: "2-digit"
+            });
+            dateEl.textContent = `${datePart} • ${timePart}`;
+        }
+    }
+
+    const studyTips = [
+        "Use the 25/5 Pomodoro cycle to stay sharp without burning out.",
+        "Start your day by finishing the hardest study block first.",
+        "Teach a concept out loud to yourself — if you stumble, review that part.",
+        "Keep your phone in another room during Deep Focus sessions.",
+        "Log a 1-line summary after each session so revision becomes effortless.",
+        "Consistency beats intensity: 45 minutes daily beats 5 hours once a week.",
+        "Take a short walk or stretch during breaks instead of scrolling.",
+        "Break big chapters into 30-minute planner blocks so starting feels easy."
+    ];
+
+    let currentTipIndex = Math.floor(Math.random() * studyTips.length);
+
+    function showStudyTip() {
+        const tipEl = document.getElementById("dynamic-study-tip");
+        if (tipEl) tipEl.textContent = studyTips[currentTipIndex];
+    }
+
+    function nextStudyTip() {
+        currentTipIndex = (currentTipIndex + 1) % studyTips.length;
+        showStudyTip();
+
+        const icon = document.getElementById("tip-refresh-icon");
+        if (icon) {
+            icon.style.transform = "rotate(180deg)";
+            setTimeout(() => { icon.style.transform = "rotate(0deg)"; }, 300);
+        }
+    }
+
+    updateLiveGreeting();
+    showStudyTip();
+    setInterval(updateLiveGreeting, 30000);
+    
+    function enableGoalEdit() {
+        document.getElementById('goal-view-mode').classList.add('d-none');
+        document.getElementById('goal-edit-mode').classList.remove('d-none');
+        document.getElementById('inline_goal_input').focus();
+    }
+
+    function cancelGoalEdit() {
+        document.getElementById('goal-edit-mode').classList.add('d-none');
+        document.getElementById('goal-view-mode').classList.remove('d-none');
+    }
+
+    function saveGoal() {
+        const inputEl = document.getElementById('inline_goal_input');
+        const newGoal = inputEl.value;
+        if (newGoal !== null && newGoal.trim() !== "" && !isNaN(newGoal) && Number(newGoal) > 0) {
+            document.getElementById("new_goal_hidden").value = newGoal;
+            document.getElementById("goal-form").submit();
+        } else {
+            inputEl.classList.add('border-danger');
+            inputEl.focus();
+        }
+    }
+
+    function switchLeaderboardTab(mode) {
+        const xpList = document.getElementById('lb-list-xp');
+        const tasksList = document.getElementById('lb-list-tasks');
+        const xpTab = document.getElementById('tab-xp');
+        const tasksTab = document.getElementById('tab-tasks');
+
+        if (mode === 'xp') {
+            xpList.classList.remove('d-none');
+            tasksList.classList.add('d-none');
+            xpTab.classList.add('lb-tab-active');
+            tasksTab.classList.remove('lb-tab-active');
+        } else {
+            tasksList.classList.remove('d-none');
+            xpList.classList.add('d-none');
+            tasksTab.classList.add('lb-tab-active');
+            xpTab.classList.remove('lb-tab-active');
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll('.dynamic-bar').forEach(bar => {
+            bar.style.width = bar.getAttribute('data-width') + '%';
+        });
+
+        const weeklyCanvas = document.getElementById('weeklyStudyChart');
+        if (weeklyCanvas) {
+            const weeklyData = JSON.parse(weeklyCanvas.dataset.weekly || '[]');
+            const labels = weeklyData.map(d => d.day);
+            const displayMins = weeklyData.map(d => {
+                if (d.mins > 0) return d.mins;
+                if (d.is_missed) return 3;
+                return 0;
+            });
+
+            const barColors = weeklyData.map(d => {
+                if (d.mins > 0) return d.is_today ? '#c084fc' : '#8b5cf6';
+                if (d.is_missed) return 'rgba(239, 68, 68, 0.25)';
+                return 'rgba(255, 255, 255, 0.06)';
+            });
+
+            const ctx = weeklyCanvas.getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Minutes Studied',
+                        data: displayMins,
+                        backgroundColor: barColors,
+                        borderRadius: 8,
+                        borderSkipped: false,
+                        barThickness: 22
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            titleColor: '#f8fafc',
+                            bodyColor: '#cbd5e1',
+                            borderColor: 'rgba(168, 85, 247, 0.35)',
+                            borderWidth: 1,
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    const item = weeklyData[context.dataIndex];
+                                    if (item.mins > 0) return ` Studied: ${item.mins} min`;
+                                    if (item.is_missed) return ' Missed (0 min)';
+                                    if (item.is_today) return ' Today: 0 min so far';
+                                    return ' Upcoming';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#94a3b8', font: { family: 'Inter', size: 11 } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: 60,
+                            border: { display: false },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: {
+                                color: '#64748b',
+                                font: { family: 'Inter', size: 11 },
+                                callback: value => value + 'm'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

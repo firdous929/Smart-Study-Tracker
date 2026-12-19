@@ -1,0 +1,411 @@
+{% extends "layout.html" %}
+
+{% block title %}Focus Timer{% endblock %}
+
+{% block main %}
+<div class="container-fluid p-4" style="max-width: 1400px; min-height: 100vh; color: #e2e8f0;">
+    
+    <div class="row g-4 align-items-stretch">
+        <!-- Left Column: Main Timer Interface -->
+        <div class="col-lg-8 d-flex flex-column gap-3">
+            
+            <!-- Top Mode Selector Row -->
+            <div class="d-flex gap-3">
+                <button id="btn-deep" class="flex-fill modern-card mode-btn active text-center p-3 border-0" onclick="setMode('deep', 'Deep Focus')" style="border: 1px solid #8b5cf6 !important; background: rgba(139, 92, 246, 0.1);">
+                    <i class="fa-solid fa-brain d-block mb-2 fs-5" style="color: #a78bfa;"></i>
+                    <strong class="d-block" style="color: #c4b5fd;">Deep Focus</strong>
+                    <small class="text-muted" id="top-val-deep">60 min</small>
+                </button>
+                <button id="btn-short" class="flex-fill modern-card mode-btn text-center p-3 border-0" onclick="setMode('short', 'Short Break')">
+                    <i class="fa-solid fa-mug-hot d-block mb-2 fs-5" style="color: #34d399;"></i>
+                    <strong class="d-block" style="color: #6ee7b7;">Short Break</strong>
+                    <small class="text-muted" id="top-val-short">5 min</small>
+                </button>
+                <button id="btn-long" class="flex-fill modern-card mode-btn text-center p-3 border-0" onclick="setMode('long', 'Long Break')">
+                    <i class="fa-solid fa-bolt d-block mb-2 fs-5" style="color: #60a5fa;"></i>
+                    <strong class="d-block" style="color: #93c5fd;">Long Break</strong>
+                    <small class="text-muted" id="top-val-long">15 min</small>
+                </button>
+            </div>
+
+            <!-- Main Circular Timer Card -->
+            <div class="modern-card p-5 d-flex flex-column align-items-center justify-content-center flex-grow-1" style="min-height: 500px;">
+                
+                <div class="badge rounded-pill px-3 py-2 mb-4" style="background: rgba(139, 92, 246, 0.15); border: 1px solid rgba(139, 85, 247, 0.4); color: #c4b5fd;">
+                    <i class="fa-solid fa-circle-info me-2"></i><span id="current-mode-label">Deep Focus</span>
+                </div>
+
+                <div class="timer-circle mb-5">
+                    <div id="time-display" class="timer-text-display">60:00</div>
+                    <div class="text-muted mt-2" id="timer-sub-status">
+                        <i class="fa-solid fa-circle text-success me-2" style="font-size: 8px;"></i>Ready to focus
+                    </div>
+                </div>
+
+                <!-- Control Buttons -->
+                <div class="d-flex align-items-center gap-4 mb-4">
+                    <!-- Left Button: Reset back to Default (60m / 5m / 15m) -->
+                    <button class="btn btn-dark rounded-circle control-btn" onclick="resetToDefault()" title="Reset to Default (60m / 5m / 15m)">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </button>
+
+                    <!-- Center Play / Pause Button -->
+                    <button class="btn-play-huge" id="play-pause-btn" onclick="toggleTimer()" title="Start / Pause">
+                        <i class="fa-solid fa-play ms-1" id="play-icon"></i>
+                    </button>
+
+                    <!-- Right Button: Restart User's Custom Set Timing -->
+                    <button class="btn btn-dark rounded-circle control-btn" onclick="resetToCustom()" title="Restart Custom Time">
+                        <i class="fa-solid fa-forward-step"></i>
+                    </button>
+                </div>
+
+                <div class="badge rounded-pill px-4 py-2" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7;">
+                    <i class="fa-regular fa-circle-check me-2"></i> Stay focused and complete your task!
+                </div>
+            </div>
+
+            <!-- Bottom Stats Row -->
+            <div class="d-flex gap-3">
+                <div class="flex-fill modern-card text-center p-4">
+                    <i class="fa-solid fa-trophy d-block mb-2 fs-4 text-warning"></i>
+                    <h3 class="fw-bold mb-1" id="cycles-count">0</h3>
+                    <small class="text-muted text-uppercase fw-bold" style="font-size: 10px;">Cycles Done</small>
+                </div>
+                <div class="flex-fill modern-card text-center p-4">
+                    <i class="fa-solid fa-fire d-block mb-2 fs-4" style="color: #fb923c;"></i>
+                    <h3 class="fw-bold mb-1" id="status-badge-text">Ready</h3>
+                    <small class="text-muted text-uppercase fw-bold" style="font-size: 10px;">Status</small>
+                </div>
+                <div class="flex-fill modern-card text-center p-4">
+                    <i class="fa-solid fa-volume-high d-block mb-2 fs-4 text-info"></i>
+                    <h3 class="fw-bold mb-1">On</h3>
+                    <small class="text-muted text-uppercase fw-bold" style="font-size: 10px;">Sound</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Settings & Tips -->
+        <div class="col-lg-4 d-flex flex-column gap-3">
+            
+            <div class="modern-card p-4 flex-grow-1 d-flex flex-column justify-content-center">
+                <h5 class="fw-bold mb-2"><i class="fa-regular fa-clock me-2"></i> Custom Duration</h5>
+                <p class="text-muted small mb-4">Set your focus or break duration in <strong>minutes</strong> or <strong>seconds</strong> (great for quick demos).</p>
+                
+                <!-- Deep Focus Row -->
+                <div class="d-flex justify-content-between align-items-center mb-3 p-3 rounded" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);">
+                    <span style="color: #c4b5fd; font-size: 1.05rem;">Deep Focus</span>
+                    
+                    <div id="view-mode-deep" class="d-flex align-items-center">
+                        <span class="text-info fw-bold fs-5" id="side-val-deep">60 min</span>
+                        <i class="fa-solid fa-pen ms-3 text-muted" style="cursor: pointer; font-size: 0.95rem;" onclick="enableEditMode('deep')" title="Edit Time"></i>
+                    </div>
+                    
+                    <div id="edit-mode-deep" class="d-flex align-items-center d-none gap-1">
+                        <input type="number" id="input-deep" class="form-control bg-dark text-white border-primary px-2" style="width: 62px; height: 34px;" min="1" max="180">
+                        <select id="unit-deep" class="form-select bg-dark text-white border-primary px-2" style="width: 68px; height: 34px; font-size: 0.85rem;">
+                            <option value="min" selected>min</option>
+                            <option value="sec">sec</option>
+                        </select>
+                        <button class="btn btn-sm btn-outline-success rounded-circle ms-1" style="width: 30px; height: 30px; padding: 0;" onclick="saveTime('deep')" title="Save"><i class="fa-solid fa-check"></i></button>
+                        <button class="btn btn-sm btn-outline-danger rounded-circle" style="width: 30px; height: 30px; padding: 0;" onclick="cancelEdit('deep')" title="Cancel"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+
+                <!-- Short Break Row -->
+                <div class="d-flex justify-content-between align-items-center mb-3 p-3 rounded" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);">
+                    <span style="color: #6ee7b7; font-size: 1.05rem;">Short Break</span>
+                    <div id="view-mode-short" class="d-flex align-items-center">
+                        <span class="text-info fw-bold fs-5" id="side-val-short">5 min</span>
+                        <i class="fa-solid fa-pen ms-3 text-muted" style="cursor: pointer; font-size: 0.95rem;" onclick="enableEditMode('short')" title="Edit Time"></i>
+                    </div>
+                    <div id="edit-mode-short" class="d-flex align-items-center d-none gap-1">
+                        <input type="number" id="input-short" class="form-control bg-dark text-white border-primary px-2" style="width: 62px; height: 34px;" min="1" max="180">
+                        <select id="unit-short" class="form-select bg-dark text-white border-primary px-2" style="width: 68px; height: 34px; font-size: 0.85rem;">
+                            <option value="min" selected>min</option>
+                            <option value="sec">sec</option>
+                        </select>
+                        <button class="btn btn-sm btn-outline-success rounded-circle ms-1" style="width: 30px; height: 30px; padding: 0;" onclick="saveTime('short')" title="Save"><i class="fa-solid fa-check"></i></button>
+                        <button class="btn btn-sm btn-outline-danger rounded-circle" style="width: 30px; height: 30px; padding: 0;" onclick="cancelEdit('short')" title="Cancel"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+
+                <!-- Long Break Row -->
+                <div class="d-flex justify-content-between align-items-center p-3 rounded" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);">
+                    <span style="color: #93c5fd; font-size: 1.05rem;">Long Break</span>
+                    <div id="view-mode-long" class="d-flex align-items-center">
+                        <span class="text-info fw-bold fs-5" id="side-val-long">15 min</span>
+                        <i class="fa-solid fa-pen ms-3 text-muted" style="cursor: pointer; font-size: 0.95rem;" onclick="enableEditMode('long')" title="Edit Time"></i>
+                    </div>
+                    <div id="edit-mode-long" class="d-flex align-items-center d-none gap-1">
+                        <input type="number" id="input-long" class="form-control bg-dark text-white border-primary px-2" style="width: 62px; height: 34px;" min="1" max="180">
+                        <select id="unit-long" class="form-select bg-dark text-white border-primary px-2" style="width: 68px; height: 34px; font-size: 0.85rem;">
+                            <option value="min" selected>min</option>
+                            <option value="sec">sec</option>
+                        </select>
+                        <button class="btn btn-sm btn-outline-success rounded-circle ms-1" style="width: 30px; height: 30px; padding: 0;" onclick="saveTime('long')" title="Save"><i class="fa-solid fa-check"></i></button>
+                        <button class="btn btn-sm btn-outline-danger rounded-circle" style="width: 30px; height: 30px; padding: 0;" onclick="cancelEdit('long')" title="Cancel"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modern-card p-4 flex-grow-1 d-flex flex-column justify-content-center">
+                <h5 class="fw-bold mb-4" style="color: #fb923c;"><i class="fa-solid fa-bolt me-2"></i> Quick Tips</h5>
+                <ul class="list-unstyled text-muted d-flex flex-column gap-4 mb-0" style="font-size: 0.95rem;">
+                    <li class="d-flex gap-3 align-items-center"><i class="fa-solid fa-bullseye fs-5 text-danger"></i> <span>One subject per session — multitasking cuts retention by 40%.</span></li>
+                    <li class="d-flex gap-3 align-items-center"><i class="fa-solid fa-droplet fs-5 text-info"></i> <span>Keep water nearby. Mild dehydration hurts focus fast.</span></li>
+                    <li class="d-flex gap-3 align-items-center"><i class="fa-solid fa-mobile-screen fs-5 text-danger"></i> <span>Phone face-down, notifications off.</span></li>
+                    <li class="d-flex gap-3 align-items-center"><i class="fa-solid fa-shoe-prints fs-5 text-success"></i> <span>Short walk during breaks resets the mind.</span></li>
+                    <li class="d-flex gap-3 align-items-center"><i class="fa-solid fa-music fs-5" style="color: #a78bfa;"></i> <span>Instrumental music boosts focus. Lyrics distract.</span></li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Custom Timer Alert Modal -->
+<div class="modal fade" id="timerAlertModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 380px;">
+        <div class="modal-content border-0 shadow-lg text-center" style="background-color: #1a1625; border-radius: 24px; border: 1px solid rgba(255,255,255,0.05) !important;">
+            <div class="modal-body p-5">
+                <div class="mb-4" id="timer-alert-icon"></div>
+                <h4 class="fw-bold text-white mb-3" id="timer-alert-title">Time's up!</h4>
+                <p class="text-muted mb-4" style="font-size: 0.95rem;" id="timer-alert-message">Great session.</p>
+                <button type="button" class="btn text-white fw-bold w-100" data-bs-dismiss="modal" style="background-color: #8b5cf6; border-radius: 12px; padding: 12px;" onclick="stopAlarm()">Got it!</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Factory default durations in SECONDS (60 min, 5 min, 15 min)
+    const factoryDefaults = {
+        'deep': 60 * 60,
+        'short': 5 * 60,
+        'long': 15 * 60
+    };
+
+    // User's active custom durations in SECONDS
+    let customDurations = {
+        'deep': 60 * 60,
+        'short': 5 * 60,
+        'long': 15 * 60
+    };
+
+    let currentMode = 'deep';
+    let timeLeft = customDurations[currentMode];
+    let isRunning = false;
+    let timerId = null;
+    let cyclesDone = 0;
+    
+    const display = document.getElementById('time-display');
+    const playIcon = document.getElementById('play-icon');
+    const subStatus = document.getElementById('timer-sub-status');
+    const statusBadgeText = document.getElementById('status-badge-text');
+    const alarmSound = new Audio('https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg');
+
+    // Format seconds into clean MM:SS display
+    function updateDisplay() {
+        let m = Math.floor(timeLeft / 60);
+        let s = Math.floor(timeLeft % 60);
+        display.innerText = `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`;
+    }
+
+    // Format seconds into readable label ("60 min" or "10 sec")
+    function formatLabel(totalSeconds) {
+        if (totalSeconds % 60 === 0) {
+            return `${totalSeconds / 60} min`;
+        } else if (totalSeconds < 60) {
+            return `${totalSeconds} sec`;
+        } else {
+            let mins = Math.floor(totalSeconds / 60);
+            let secs = totalSeconds % 60;
+            return `${mins}m ${secs}s`;
+        }
+    }
+
+    function updateModeLabels(mode, totalSeconds) {
+        const text = formatLabel(totalSeconds);
+        document.getElementById(`side-val-${mode}`).innerText = text;
+        document.getElementById(`top-val-${mode}`).innerText = text;
+    }
+
+    // --- Inline Edit Mode Functions --- //
+    function enableEditMode(mode) {
+        document.getElementById(`view-mode-${mode}`).classList.add('d-none');
+        document.getElementById(`edit-mode-${mode}`).classList.remove('d-none');
+        
+        let inputField = document.getElementById(`input-${mode}`);
+        let unitField = document.getElementById(`unit-${mode}`);
+        let currentSecs = customDurations[mode];
+
+        if (currentSecs % 60 === 0) {
+            inputField.value = currentSecs / 60;
+            unitField.value = 'min';
+        } else {
+            inputField.value = currentSecs;
+            unitField.value = 'sec';
+        }
+        inputField.focus();
+    }
+
+    function cancelEdit(mode) {
+        document.getElementById(`edit-mode-${mode}`).classList.add('d-none');
+        document.getElementById(`view-mode-${mode}`).classList.remove('d-none');
+    }
+
+    function saveTime(mode) {
+        let inputVal = parseInt(document.getElementById(`input-${mode}`).value);
+        let unit = document.getElementById(`unit-${mode}`).value;
+        
+        if (isNaN(inputVal) || inputVal <= 0) {
+            alert("Please enter a valid positive number.");
+            return;
+        }
+        if (unit === 'min' && inputVal > 180) {
+            alert("Maximum allowed duration is 180 minutes.");
+            return;
+        }
+        if (unit === 'sec' && inputVal > 3600) {
+            alert("Maximum allowed seconds is 3600.");
+            return;
+        }
+
+        // Convert to total seconds
+        let totalSeconds = (unit === 'min') ? inputVal * 60 : inputVal;
+        customDurations[mode] = totalSeconds;
+        
+        updateModeLabels(mode, totalSeconds);
+        cancelEdit(mode);
+        
+        // If editing currently active mode, update main timer immediately
+        if (currentMode === mode) {
+            let label = mode === 'deep' ? 'Deep Focus' : (mode === 'short' ? 'Short Break' : 'Long Break');
+            setMode(mode, label);
+        }
+    }
+
+    // --- Main Timer Logic --- //
+    function setMode(mode, labelName) {
+        currentMode = mode;
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.style.border = '1px solid rgba(255,255,255,0.05)';
+            btn.style.background = '#151b2b';
+        });
+        
+        let activeBtn = document.getElementById(`btn-${mode}`);
+        activeBtn.style.border = '1px solid #8b5cf6';
+        activeBtn.style.background = 'rgba(139, 92, 246, 0.1)';
+        
+        document.getElementById('current-mode-label').innerText = labelName;
+
+        clearInterval(timerId);
+        isRunning = false;
+        playIcon.className = "fa-solid fa-play ms-1";
+        timeLeft = customDurations[mode];
+        subStatus.innerHTML = '<i class="fa-solid fa-circle text-success me-2" style="font-size: 8px;"></i>Ready to focus';
+        statusBadgeText.innerText = 'Ready';
+        updateDisplay();
+    }
+
+    function toggleTimer() {
+        if (isRunning) {
+            clearInterval(timerId);
+            isRunning = false;
+            playIcon.className = "fa-solid fa-play ms-1";
+            subStatus.innerHTML = '<i class="fa-solid fa-circle text-warning me-2" style="font-size: 8px;"></i>Paused';
+            statusBadgeText.innerText = 'Paused';
+        } else {
+            if (timeLeft <= 0) {
+                timeLeft = customDurations[currentMode];
+            }
+            isRunning = true;
+            playIcon.className = "fa-solid fa-pause";
+            subStatus.innerHTML = '<i class="fa-solid fa-circle text-info me-2" style="font-size: 8px;"></i>In progress...';
+            statusBadgeText.innerText = 'Running';
+            
+            timerId = setInterval(() => {
+                timeLeft--;
+                if (timeLeft <= 0) {
+                    clearInterval(timerId);
+                    isRunning = false;
+                    timeLeft = 0;
+                    playIcon.className = "fa-solid fa-play ms-1";
+                    subStatus.innerHTML = '<i class="fa-solid fa-circle text-success me-2" style="font-size: 8px;"></i>Completed!';
+                    statusBadgeText.innerText = 'Done';
+                    
+                    alarmSound.loop = true;
+                    alarmSound.play();
+                    
+                    let alertTitle = "";
+                    let alertMsg = "";
+                    let alertIcon = "";
+
+                    if (currentMode === 'deep') {
+                        cyclesDone++;
+                        document.getElementById('cycles-count').innerText = cyclesDone;
+                        alertTitle = "Focus Complete! 🎉";
+                        alertMsg = "Great job staying focused. You've earned a solid break!";
+                        alertIcon = '<div class="rounded-circle d-inline-flex p-4" style="background: rgba(139, 92, 246, 0.1);"><i class="fa-solid fa-brain" style="font-size: 3.5rem; color: #a78bfa;"></i></div>';
+                    } else if (currentMode === 'short') {
+                        alertTitle = "Break's Over! ☕";
+                        alertMsg = "Time to get back into the zone. You got this!";
+                        alertIcon = '<div class="rounded-circle d-inline-flex p-4" style="background: rgba(52, 211, 153, 0.1);"><i class="fa-solid fa-mug-hot" style="font-size: 3.5rem; color: #34d399;"></i></div>';
+                    } else if (currentMode === 'long') {
+                        alertTitle = "Break Finished! 🔋";
+                        alertMsg = "Hope you're fully recharged and ready for the next deep block.";
+                        alertIcon = '<div class="rounded-circle d-inline-flex p-4" style="background: rgba(96, 165, 250, 0.1);"><i class="fa-solid fa-bolt" style="font-size: 3.5rem; color: #60a5fa;"></i></div>';
+                    }
+
+                    document.getElementById('timer-alert-title').innerText = alertTitle;
+                    document.getElementById('timer-alert-message').innerText = alertMsg;
+                    document.getElementById('timer-alert-icon').innerHTML = alertIcon;
+
+                    const alertModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('timerAlertModal'));
+                    alertModal.show();
+                }
+                updateDisplay();
+            }, 1000);
+        }
+    }
+
+    // LEFT BUTTON: Resets active mode back to Factory Default (60 min / 5 min / 15 min)
+    function resetToDefault() {
+        clearInterval(timerId);
+        isRunning = false;
+        playIcon.className = "fa-solid fa-play ms-1";
+        stopAlarm();
+
+        customDurations[currentMode] = factoryDefaults[currentMode];
+        timeLeft = factoryDefaults[currentMode];
+        updateModeLabels(currentMode, factoryDefaults[currentMode]);
+
+        subStatus.innerHTML = '<i class="fa-solid fa-circle text-success me-2" style="font-size: 8px;"></i>Reset to default';
+        statusBadgeText.innerText = 'Ready';
+        updateDisplay();
+    }
+
+    // RIGHT BUTTON: Stops running timer & restores User's Custom-Set Duration
+    function resetToCustom() {
+        clearInterval(timerId);
+        isRunning = false;
+        playIcon.className = "fa-solid fa-play ms-1";
+        stopAlarm();
+
+        timeLeft = customDurations[currentMode];
+        subStatus.innerHTML = '<i class="fa-solid fa-circle text-success me-2" style="font-size: 8px;"></i>Ready to focus';
+        statusBadgeText.innerText = 'Ready';
+        updateDisplay();
+    }
+
+    function stopAlarm() {
+        alarmSound.pause();
+        alarmSound.currentTime = 0;
+    }
+
+    // Initialize display on load
+    updateDisplay();
+</script>
+{% endblock %}

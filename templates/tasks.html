@@ -1,0 +1,75 @@
+{% extends "layout.html" %}
+
+{% block title %}Tasks{% endblock %}
+
+{% block main %}
+<div class="container mt-4" style="max-width: 800px;">
+    <div class="welcome mb-4 text-center">
+        <h2>Manage Your Tasks</h2>
+    </div>
+
+    <!-- Task Input Form -->
+    <div class="auth-card mb-5" style="max-width: 100%; padding: 25px;">
+        <form action="/tasks" method="post" class="d-flex gap-3 align-items-center">
+            <input type="text" autocomplete="off" autofocus name="task" class="auth-input flex-grow-1 m-0" placeholder="What needs to be done?" required>
+            <button type="submit" class="primary-btn m-0" style="width: auto; padding: 12px 30px;"><i class="fa-solid fa-plus me-2"></i>Add Task</button>
+        </form>
+    </div>
+
+    <!-- Uncompleted Tasks -->
+    {% if tableData %}
+    <div class="auth-card mb-4" style="max-width: 100%; padding: 20px;">
+        <h4 class="mb-3" style="color: var(--primary);"><i class="fa-solid fa-list-ul me-2"></i>Pending Tasks</h4>
+        <div class="table-responsive">
+            <table class="table table-borderless align-middle" style="color: var(--text-main); margin: 0;">
+                <tbody style="border-top: none;">
+                    {% for value in tableData %}
+                    <tr style="border-bottom: 1px solid var(--border-color);">
+                        <td style="width: 50px; padding-left: 0;">
+                            <form action="/tasks/check" method="post" class="m-0">
+                                <input type="hidden" name="id" value="{{ value['id'] }}">
+                                <button type="submit" class="btn btn-sm btn-outline-success rounded-circle" title="Mark as Done"><i class="fa-solid fa-check"></i></button>
+                            </form>
+                        </td>
+                        <td class="fw-medium fs-5">{{ value["task"] }}</td>
+                        <td class="text-muted small text-end">{{ value["timestamp"] }}</td>
+                        <td class="text-end" style="width: 50px; padding-right: 0;">
+                            <form action="/tasks/delete" method="post" class="m-0">
+                                <input type="hidden" name="id" value="{{ value['id'] }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle" title="Delete Task"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Completed Tasks -->
+    {% if tableCompleted %}
+    <div class="auth-card" style="max-width: 100%; padding: 20px; opacity: 0.7;">
+        <h4 class="mb-3 text-muted"><i class="fa-solid fa-check-double me-2"></i>Completed</h4>
+        <div class="table-responsive">
+            <table class="table table-borderless align-middle" style="color: var(--text-muted); margin: 0;">
+                <tbody>
+                    {% for value in tableCompleted %}
+                    <tr style="border-bottom: 1px solid var(--border-color);">
+                        <td class="text-decoration-line-through fs-5" style="padding-left: 0;">{{ value["task"] }}</td>
+                        <td class="small text-end">{{ value["timestamp"] }}</td>
+                        <td class="text-end" style="width: 50px; padding-right: 0;">
+                            <form action="/tasks/delete" method="post" class="m-0">
+                                <input type="hidden" name="id" value="{{ value['id'] }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,189 @@
+{% extends "layout.html" %}
+
+{% block title %}Leaderboard{% endblock %}
+
+{% block main %}
+{% set avatar_icons = {
+    'rocket': 'fa-rocket',
+    'brain':  'fa-brain',
+    'code':   'fa-code',
+    'fire':   'fa-fire',
+    'star':   'fa-star',
+    'hat':    'fa-graduation-cap'
+} %}
+
+<div class="container-fluid p-4" style="max-width: 1100px; background-color: #0b0f19; min-height: 100vh; color: #e2e8f0;">
+
+    <!-- Header Banner -->
+    <div class="p-4 mb-4 rounded-4 shadow-lg position-relative overflow-hidden leaderboard-banner">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <small class="text-white-50 fw-bold text-uppercase" style="letter-spacing: 1px;">Global Rankings</small>
+                <h1 class="fw-bold text-white mb-1" style="letter-spacing: -1px;">
+                    <i class="fa-solid fa-trophy me-2" style="color: #fbbf24;"></i>Leaderboard
+                </h1>
+                <p class="text-white-50 mb-0">Earn XP by completing tasks and study blocks to climb the ranks.</p>
+            </div>
+
+            <!-- Current User Rank Pill -->
+            <div class="px-4 py-3 rounded-4 d-flex align-items-center gap-3" style="background: rgba(11, 15, 25, 0.45); border: 1px solid rgba(255,255,255,0.12);">
+                <div class="text-end">
+                    <small class="text-white-50 d-block text-uppercase" style="font-size: 0.7rem;">Your Rank</small>
+                    <span class="fs-4 fw-bold text-white">#{{ current_user_rank }} <small class="text-white-50 fs-6 fw-normal">/ {{ total_users }}</small></span>
+                </div>
+                <div class="vr bg-white opacity-25" style="height: 36px;"></div>
+                <div>
+                    <small class="text-white-50 d-block text-uppercase" style="font-size: 0.7rem;">Total XP</small>
+                    <span class="fs-4 fw-bold" style="color: #fbbf24;">{{ current_user_xp }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top 3 Podium Cards -->
+    {% if top_three %}
+    <div class="row g-4 mb-5 align-items-end">
+        {% for user in top_three %}
+            {% set av_key = user.avatar if user.avatar in avatar_icons else 'rocket' %}
+            <div class="col-md-4">
+                <div class="p-4 rounded-4 text-center podium-card rank-card-{{ user.rank }} {% if user.is_current_user %}current-user-glow{% endif %}">
+                    <!-- Rank Medal -->
+                    <div class="mb-3">
+                        {% if user.rank == 1 %}
+                            <span class="badge rounded-pill px-3 py-2 rank-badge-1"><i class="fa-solid fa-crown me-1"></i> #1 Champion</span>
+                        {% elif user.rank == 2 %}
+                            <span class="badge rounded-pill px-3 py-2 rank-badge-2"><i class="fa-solid fa-medal me-1"></i> #2 Runner-Up</span>
+                        {% else %}
+                            <span class="badge rounded-pill px-3 py-2 rank-badge-3"><i class="fa-solid fa-award me-1"></i> #3 Third Place</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Avatar -->
+                    <div class="mx-auto mb-3 rounded-circle d-flex align-items-center justify-content-center shadow avatar-bg-{{ av_key }}" style="width: 72px; height: 72px; font-size: 1.8rem; color: white;">
+                        <i class="fa-solid {{ avatar_icons[av_key] }}"></i>
+                    </div>
+
+                    <!-- Name & Bio -->
+                    <h5 class="fw-bold text-white mb-1">
+                        {{ user.username }}
+                        {% if user.is_current_user %}
+                            <span class="badge ms-1" style="background: rgba(168, 85, 247, 0.25); color: #c084fc; font-size: 0.65rem;">You</span>
+                        {% endif %}
+                    </h5>
+                    <p class="text-muted small mb-3 text-truncate">{{ user.bio }}</p>
+
+                    <!-- XP & Level -->
+                    <div class="d-flex justify-content-center gap-2">
+                        <span class="badge bg-dark border border-secondary px-3 py-2 text-white">Level {{ user.level }}</span>
+                        <span class="badge px-3 py-2" style="background: rgba(251, 191, 36, 0.15); color: #fbbf24;">{{ user.xp }} XP</span>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Full Rankings List -->
+    <div class="rounded-4 overflow-hidden" style="background: #111522; border: 1px solid rgba(255,255,255,0.06);">
+        <div class="p-3 px-4 d-flex justify-content-between align-items-center" style="background: rgba(255,255,255,0.02); border-bottom: 1px solid rgba(255,255,255,0.05);">
+            <h6 class="fw-bold text-white m-0"><i class="fa-solid fa-ranking-star me-2" style="color: #a855f7;"></i>All Scholars</h6>
+            <small class="text-muted">{{ total_users }} active learners</small>
+        </div>
+
+        <div class="d-flex flex-column">
+            {% for user in leaders %}
+                {% set av_key = user.avatar if user.avatar in avatar_icons else 'rocket' %}
+                <div class="px-4 py-3 d-flex align-items-center justify-content-between leader-row {% if user.is_current_user %}leader-row-you{% endif %}">
+                    <div class="d-flex align-items-center gap-3">
+                        <!-- Rank Number -->
+                        <div class="fw-bold text-center rank-num-{{ user.rank }}" style="width: 32px; font-size: 1.05rem;">
+                            #{{ user.rank }}
+                        </div>
+
+                        <!-- Avatar -->
+                        <div class="rounded-circle d-flex align-items-center justify-content-center avatar-bg-{{ av_key }}" style="width: 42px; height: 42px; color: white; font-size: 1rem;">
+                            <i class="fa-solid {{ avatar_icons[av_key] }}"></i>
+                        </div>
+
+                        <!-- Username & Bio -->
+                        <div>
+                            <div class="fw-semibold text-white d-flex align-items-center gap-2">
+                                {{ user.username }}
+                                {% if user.is_current_user %}
+                                    <span class="badge rounded-pill" style="background: rgba(168, 85, 247, 0.25); color: #c084fc; font-size: 0.65rem;">You</span>
+                                {% endif %}
+                            </div>
+                            <small class="text-muted" style="font-size: 0.8rem;">{{ user.completed_tasks }} tasks completed</small>
+                        </div>
+                    </div>
+
+                    <!-- Right Side: Level & XP -->
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="badge rounded-pill px-3 py-1" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8;">Lvl {{ user.level }}</span>
+                        <div class="fw-bold text-end" style="min-width: 75px; color: #fbbf24;">
+                            {{ user.xp }} XP
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+
+<style>
+    .leaderboard-banner {
+        background: linear-gradient(135deg, #312e81, #7e22ce);
+        border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .avatar-bg-rocket { background: linear-gradient(135deg, #4f46e5, #a855f7); }
+    .avatar-bg-brain  { background: linear-gradient(135deg, #0ea5e9, #6366f1); }
+    .avatar-bg-code   { background: linear-gradient(135deg, #10b981, #059669); }
+    .avatar-bg-fire   { background: linear-gradient(135deg, #f97316, #ef4444); }
+    .avatar-bg-star   { background: linear-gradient(135deg, #eab308, #f97316); }
+    .avatar-bg-hat    { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
+
+    .podium-card {
+        background: #111522;
+        border: 1px solid rgba(255,255,255,0.06);
+        transition: transform 0.2s;
+    }
+    .podium-card:hover {
+        transform: translateY(-4px);
+    }
+    .rank-card-1 {
+        border-color: rgba(251, 191, 36, 0.4);
+        background: linear-gradient(180deg, rgba(251, 191, 36, 0.08), #111522);
+    }
+    .rank-card-2 {
+        border-color: rgba(148, 163, 184, 0.35);
+    }
+    .rank-card-3 {
+        border-color: rgba(217, 119, 6, 0.35);
+    }
+
+    .rank-badge-1 { background: rgba(251, 191, 36, 0.18); color: #fbbf24; }
+    .rank-badge-2 { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+    .rank-badge-3 { background: rgba(217, 119, 6, 0.18); color: #f59e0b; }
+
+    .rank-num-1 { color: #fbbf24; }
+    .rank-num-2 { color: #cbd5e1; }
+    .rank-num-3 { color: #f59e0b; }
+
+    .leader-row {
+        border-bottom: 1px solid rgba(255,255,255,0.04);
+        transition: background 0.15s;
+    }
+    .leader-row:last-child {
+        border-bottom: none;
+    }
+    .leader-row:hover {
+        background: rgba(255,255,255,0.02);
+    }
+    .leader-row-you {
+        background: rgba(168, 85, 247, 0.08);
+        border-left: 3px solid #a855f7;
+    }
+</style>
+{% endblock %}

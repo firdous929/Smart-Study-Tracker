@@ -1,0 +1,34 @@
+{% extends "layout.html" %}
+
+{% block title %}Study Logs{% endblock %}
+
+{% block main %}
+<div class="container mt-4 mb-5 text-center">
+    <h2 class="mb-4">Study Logs</h2>
+    
+    <!-- Console Style Log Window -->
+    <div class="log-block mb-4 text-start">
+        <div class="content p-3">
+            <p class="text-muted mb-2">/* Session logs are temporary and will clear on exit */</p>
+            <p class="text-muted mb-3">====================================================</p>
+            {% for value in logText %}
+                <p class="mb-1"><span class="text-primary">>_</span> {{ value }}</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <form action="/logs" method="post" class="d-flex justify-content-center gap-2 align-items-center">
+        <input autocomplete="off" autofocus type="text" class="auth-input m-0" name="log" placeholder="Type your log entry..." style="width: 400px; padding: 10px 15px;">
+        <button type="submit" class="btn btn-primary" name="submit" value="Log" style="padding: 10px 20px;">
+            <i class="fa-solid fa-plus me-1"></i> Add
+        </button>
+        <button type="submit" class="btn btn-outline-danger" name="clear" value="clear" title="Clear Logs">
+            <i class="fa-solid fa-trash-can"></i>
+        </button>
+        <button type="submit" class="btn btn-outline-success" name="export" value="Export" title="Export as Txt">
+            <i class="fa-solid fa-download me-1"></i> Export
+        </button>
+    </form>
+</div>
+{% endblock %}

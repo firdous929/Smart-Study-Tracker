@@ -1,0 +1,203 @@
+{% extends "layout.html" %}
+
+{% block title %}Profile & Settings{% endblock %}
+
+{% block main %}
+{% set avatar_icons = {
+    'rocket': 'fa-rocket',
+    'brain':  'fa-brain',
+    'code':   'fa-code',
+    'fire':   'fa-fire',
+    'star':   'fa-star',
+    'hat':    'fa-graduation-cap'
+} %}
+{% set current_key = user_data.avatar if user_data.avatar in avatar_icons else 'rocket' %}
+
+<div class="container-fluid p-4" style="max-width: 1100px; background-color: #0b0f19; min-height: 100vh; color: #e2e8f0;">
+
+    <!-- Inline Status Alerts -->
+    {% if success_msg %}
+        <div class="alert d-flex align-items-center justify-content-between mb-4 rounded-3 border-0" style="background: rgba(16, 185, 129, 0.15); color: #34d399;">
+            <span><i class="fa-solid fa-circle-check me-2"></i>{{ success_msg }}</span>
+            <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="alert"></button>
+        </div>
+    {% endif %}
+    {% if error_msg %}
+        <div class="alert d-flex align-items-center justify-content-between mb-4 rounded-3 border-0" style="background: rgba(239, 68, 68, 0.15); color: #f87171;">
+            <span><i class="fa-solid fa-circle-exclamation me-2"></i>{{ error_msg }}</span>
+            <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="alert"></button>
+        </div>
+    {% endif %}
+
+    <!-- Profile Header Banner -->
+    <div class="p-4 mb-4 rounded-4 shadow-lg" style="background: #111522; border: 1px solid rgba(255,255,255,0.06);">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-4">
+            <div class="d-flex align-items-center gap-4">
+                <div id="preview-avatar" class="rounded-circle d-flex align-items-center justify-content-center shadow avatar-bg-{{ current_key }}" style="width: 80px; height: 80px; font-size: 2rem; color: white;">
+                    <i class="fa-solid {{ avatar_icons[current_key] }}"></i>
+                </div>
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <h2 class="fw-bold text-white mb-0">{{ user_data.username }}</h2>
+                        <span class="badge rounded-pill px-3 py-1" style="background: rgba(168, 85, 247, 0.2); color: #c084fc;">Level {{ level }}</span>
+                    </div>
+                    <p class="text-muted mb-2 mt-1 small">{{ user_data.bio or 'Focused & consistent.' }}</p>
+                    <div class="d-flex align-items-center gap-2" style="width: 220px;">
+                        <div class="progress flex-grow-1" style="height: 6px; background: rgba(255,255,255,0.08); border-radius: 10px;">
+                            <div id="xp-progress-bar" class="progress-bar" data-progress="{{ xp_progress }}" style="width: 0%; background: linear-gradient(90deg, #4f46e5, #a855f7);"></div>
+                        </div>
+                        <small class="text-muted" style="font-size: 0.75rem;">{{ xp }} XP</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="d-flex gap-3">
+                <div class="px-4 py-3 rounded-3 text-center" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05);">
+                    <div class="fs-4 fw-bold text-white">{{ completed_tasks }}</div>
+                    <small class="text-muted text-uppercase" style="font-size: 0.7rem;">Tasks Done</small>
+                </div>
+                <div class="px-4 py-3 rounded-3 text-center" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05);">
+                    <div class="fs-4 fw-bold text-white">{{ total_plans }}</div>
+                    <small class="text-muted text-uppercase" style="font-size: 0.7rem;">Study Blocks</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left Column: Profile & Avatar Settings -->
+        <div class="col-lg-7">
+            <div class="p-4 rounded-4 h-100" style="background: #111522; border: 1px solid rgba(255,255,255,0.06);">
+                <h5 class="fw-bold text-white mb-4"><i class="fa-solid fa-sliders me-2" style="color: #a855f7;"></i>Profile Settings</h5>
+
+                <form action="/profile" method="POST">
+                    <input type="hidden" name="form_type" value="update_profile">
+                    <input type="hidden" name="avatar" id="selected_avatar_input" value="{{ current_key }}">
+
+                    <!-- Avatar Selector -->
+                    <label class="form-label text-muted small fw-bold text-uppercase mb-2">Choose Avatar</label>
+                    <div class="d-flex flex-wrap gap-3 mb-4">
+                        {% for key, icon in avatar_icons.items() %}
+                            <div class="avatar-option avatar-bg-{{ key }} rounded-circle d-flex align-items-center justify-content-center {% if current_key == key %}active-avatar{% endif %}"
+                                 data-key="{{ key }}"
+                                 data-icon="{{ icon }}"
+                                 onclick="selectAvatar(this)"
+                                 style="width: 52px; height: 52px; color: white; font-size: 1.25rem; cursor: pointer;">
+                                <i class="fa-solid {{ icon }}"></i>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Username -->
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold">Username</label>
+                        <input type="text" name="username" class="form-control profile-input" value="{{ user_data.username }}" required>
+                    </div>
+
+                    <!-- Study Motto / Bio -->
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold">Study Motto / Bio</label>
+                        <input type="text" name="bio" class="form-control profile-input" value="{{ user_data.bio or '' }}" placeholder="e.g. Consistency beats intensity">
+                    </div>
+
+                    <!-- Weekly Goal -->
+                    <div class="mb-4">
+                        <label class="form-label text-muted small fw-bold">Weekly Task Goal</label>
+                        <input type="number" name="weekly_goal" class="form-control profile-input" value="{{ user_data.weekly_goal or 10 }}" min="1" required>
+                    </div>
+
+                    <button type="submit" class="btn text-white fw-semibold px-4 py-2" style="background: linear-gradient(135deg, #4f46e5, #a855f7); border: none; border-radius: 10px;">
+                        Save Changes
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Column: Security / Change Password -->
+        <div class="col-lg-5">
+            <div class="p-4 rounded-4 h-100" style="background: #111522; border: 1px solid rgba(255,255,255,0.06);">
+                <h5 class="fw-bold text-white mb-4"><i class="fa-solid fa-shield-halved me-2" style="color: #38bdf8;"></i>Security</h5>
+
+                <form action="/profile" method="POST">
+                    <input type="hidden" name="form_type" value="change_password">
+
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold">Current Password</label>
+                        <input type="password" name="current_password" class="form-control profile-input" placeholder="••••••••" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold">New Password</label>
+                        <input type="password" name="new_password" class="form-control profile-input" placeholder="••••••••" required>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label text-muted small fw-bold">Confirm New Password</label>
+                        <input type="password" name="confirm_password" class="form-control profile-input" placeholder="••••••••" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-outline-info fw-semibold w-100 py-2" style="border-radius: 10px;">
+                        Update Password
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .avatar-bg-rocket { background: linear-gradient(135deg, #4f46e5, #a855f7); }
+    .avatar-bg-brain  { background: linear-gradient(135deg, #0ea5e9, #6366f1); }
+    .avatar-bg-code   { background: linear-gradient(135deg, #10b981, #059669); }
+    .avatar-bg-fire   { background: linear-gradient(135deg, #f97316, #ef4444); }
+    .avatar-bg-star   { background: linear-gradient(135deg, #eab308, #f97316); }
+    .avatar-bg-hat    { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
+
+    .profile-input {
+        background-color: #1a1f33 !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        color: #ffffff !important;
+        border-radius: 10px;
+        padding: 10px 14px;
+    }
+    .profile-input:focus {
+        border-color: #a855f7 !important;
+        box-shadow: none !important;
+    }
+    .avatar-option {
+        opacity: 0.65;
+        transition: transform 0.2s, opacity 0.2s, box-shadow 0.2s;
+    }
+    .avatar-option:hover {
+        opacity: 1;
+        transform: scale(1.08);
+    }
+    .active-avatar {
+        opacity: 1;
+        transform: scale(1.1);
+        box-shadow: 0 0 0 3px #0b0f19, 0 0 0 5px #a855f7;
+    }
+</style>
+
+<script>
+    // Set XP progress bar width cleanly without Jinja inside style=""
+    const xpBar = document.getElementById('xp-progress-bar');
+    if (xpBar) {
+        xpBar.style.width = xpBar.getAttribute('data-progress') + '%';
+    }
+
+    function selectAvatar(el) {
+        document.querySelectorAll('.avatar-option').forEach(opt => opt.classList.remove('active-avatar'));
+        el.classList.add('active-avatar');
+
+        const key = el.getAttribute('data-key');
+        const icon = el.getAttribute('data-icon');
+
+        document.getElementById('selected_avatar_input').value = key;
+        const preview = document.getElementById('preview-avatar');
+        preview.className = `rounded-circle d-flex align-items-center justify-content-center shadow avatar-bg-${key}`;
+        preview.innerHTML = `<i class="fa-solid ${icon}"></i>`;
+    }
+</script>
+{% endblock %}
