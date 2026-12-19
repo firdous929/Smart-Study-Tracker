@@ -35,6 +35,11 @@
 
 ---
 
+## 📸 Dashboard Preview
+
+<img width="1358" height="768" alt="{4850A01F-C25B-4FED-8147-B77E39EB46CE}" src="https://github.com/user-attachments/assets/7da2dcc8-00de-4e4f-adb0-139c7d8e1f3e" />
+
+
 ## 📁 Project Structure
 
 ```text
